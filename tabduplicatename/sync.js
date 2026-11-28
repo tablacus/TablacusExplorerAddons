@@ -39,13 +39,19 @@ AddEvent("GetTabName", function (Ctrl) {
 		const TC = TCs.Item(j);
 		for (let i = 0; i < TC.Count; i++) {
 			const tab = TC.Item(i);
-			const tabName = tab.FolderItem.Name;
-			if (tabName == name) {
-				const tabPath = GetPath(tab.FolderItem);
-				if (tabPath) {
-					duplicatedTabPaths.push(tabPath);
-				}
+			if (!tab.FolderItem) {
+				continue;
 			}
+			const tabName = tab.FolderItem.Name;
+			if (tabName != name) {
+				continue;
+			}
+			const tabPath = GetPath(tab.FolderItem);
+			if (!tabPath) {
+				continue;
+			}
+			// api.OutputDebugString("tabName: " + tabName + ", tabPath: " + tabPath);
+			duplicatedTabPaths.push(tabPath);
 		}
 	}
 
