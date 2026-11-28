@@ -28,7 +28,7 @@ AddEvent("GetTabName", function (Ctrl) {
 
 	const path = GetPath(Ctrl.FolderItem);
 	if (!path) {
-		return name;
+		return;
 	}
 
 	// 同名タブのパスをすべて取得する。
@@ -135,10 +135,23 @@ function GetPath(FolderItem) {
 		return null;
 	}
 
+	// Target    Pattern
+	// ---------|-------
+	// true      C:\Foo\Bar
+	// true      \\Server\Share\Foo
+	// false     search-ms:crumb=*.js&crumb=location:C:%5CFoo%5CBar
+	// false     label:Foo
+	// false     ::{CLSID}
+	const isAddonTarget = s.match(/^[A-Za-z]:\\|^\\\\/);
+	if (!isAddonTarget) {
+		return null;
+	}
+
 	return s;
 }
 
 // Input                       Output
+// ---------------------------|------
 // "C:\\Temp"                  ["C:\\", "Temp"]
 // "C:\\Temp\\Foo"             ["C:\\", "Temp", "Foo"]
 // "\\\\Server\\Share\\Foo"    ["\\\\Server\\Share\\", "Foo"]
