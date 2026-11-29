@@ -152,13 +152,13 @@ function GetPath(FolderItem) {
 
 // Input                       Output
 // ---------------------------|------
-// "C:\\Temp"                  ["C:\\", "Temp"]
-// "C:\\Temp\\Foo"             ["C:\\", "Temp", "Foo"]
-// "\\\\Server\\Share\\Foo"    ["\\\\Server\\Share\\", "Foo"]
 // "C:\\"                      ["C:\\"]
+// "C:\\Foo"                   ["C:\\", "Foo"]
+// "C:\\Foo\\Bar"              ["C:\\", "Foo", "Bar"]
+// "\\\\Foo\\Bar"              ["\\\\Foo\\, "Bar"]
 // "Temp\\Foo"                 ["Temp", "Foo"]
 function SplitPath(path) {
-	const root = path.match(/^[A-Za-z]:\\|^\\\\[^\\]+\\[^\\]+\\|^\\/);
+	const root = path.match(/^([A-Za-z]:\\|\\\\[^\\]+\\)/);
 	let start = root ? root[0].length : 0;
 	const prefix = root ? root[0] : "";
 
