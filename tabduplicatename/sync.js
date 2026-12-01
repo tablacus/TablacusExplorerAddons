@@ -28,7 +28,7 @@ AddEvent("GetTabName", function (Ctrl) {
 
 	const path = GetPath(Ctrl.FolderItem);
 	if (!path) {
-		return name;
+		return;
 	}
 
 	// 同名タブのパスをすべて取得する。
@@ -39,13 +39,19 @@ AddEvent("GetTabName", function (Ctrl) {
 		const TC = TCs.Item(j);
 		for (let i = 0; i < TC.Count; i++) {
 			const tab = TC.Item(i);
-			const tabName = tab.FolderItem.Name;
-			if (tabName == name) {
-				const tabPath = GetPath(tab.FolderItem);
-				if (tabPath) {
-					duplicatedTabPaths.push(tabPath);
-				}
+			if (!tab.FolderItem) {
+				continue;
 			}
+			const tabName = tab.FolderItem.Name;
+			if (tabName != name) {
+				continue;
+			}
+			const tabPath = GetPath(tab.FolderItem);
+			if (!tabPath) {
+				continue;
+			}
+			// api.OutputDebugString("tabName: " + tabName + ", tabPath: " + tabPath);
+			duplicatedTabPaths.push(tabPath);
 		}
 	}
 
@@ -129,17 +135,30 @@ function GetPath(FolderItem) {
 		return null;
 	}
 
+	// Target    Pattern
+	// ---------|-------
+	// true      C:\Foo\Bar
+	// true      \\Server\Share\Foo
+	// false     search-ms:crumb=*.js&crumb=location:C:%5CFoo%5CBar
+	// false     label:Foo
+	// false     ::{CLSID}
+	const isAddonTarget = s.match(/^[A-Za-z]:\\|^\\\\/);
+	if (!isAddonTarget) {
+		return null;
+	}
+
 	return s;
 }
 
 // Input                       Output
-// "C:\\Temp"                  ["C:\\", "Temp"]
-// "C:\\Temp\\Foo"             ["C:\\", "Temp", "Foo"]
-// "\\\\Server\\Share\\Foo"    ["\\\\Server\\Share\\", "Foo"]
+// ---------------------------|------
 // "C:\\"                      ["C:\\"]
+// "C:\\Foo"                   ["C:\\", "Foo"]
+// "C:\\Foo\\Bar"              ["C:\\", "Foo", "Bar"]
+// "\\\\Foo\\Bar"              ["\\\\Foo\\, "Bar"]
 // "Temp\\Foo"                 ["Temp", "Foo"]
 function SplitPath(path) {
-	const root = path.match(/^[A-Za-z]:\\|^\\\\[^\\]+\\[^\\]+\\|^\\/);
+	const root = path.match(/^([A-Za-z]:\\|\\\\[^\\]+\\)/);
 	let start = root ? root[0].length : 0;
 	const prefix = root ? root[0] : "";
 
