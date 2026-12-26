@@ -21,13 +21,13 @@ const PathDelimiter = "\\";
 
 
 AddEvent("GetTabName", function (Ctrl) {
-	const name = Ctrl.FolderItem.Name;
-	if (!name) {
+	const path = GetPath(Ctrl.FolderItem);
+	if (!path) {
 		return;
 	}
 
-	const path = GetPath(Ctrl.FolderItem);
-	if (!path) {
+	const name = GetTabName(Ctrl.FolderItem, path);
+	if (!name) {
 		return;
 	}
 
@@ -42,15 +42,14 @@ AddEvent("GetTabName", function (Ctrl) {
 			if (!tab.FolderItem) {
 				continue;
 			}
-			const tabName = tab.FolderItem.Name;
-			if (tabName != name) {
-				continue;
-			}
 			const tabPath = GetPath(tab.FolderItem);
 			if (!tabPath) {
 				continue;
 			}
-			// api.OutputDebugString("tabName: " + tabName + ", tabPath: " + tabPath);
+			const tabName = GetTabName(tab.FolderItem, tabPath);
+			if (tabName != name) {
+				continue;
+			}
 			duplicatedTabPaths.push(tabPath);
 		}
 	}
@@ -148,6 +147,25 @@ function GetPath(FolderItem) {
 	}
 
 	return s;
+}
+
+function GetTabName(FolderItem, path) {
+	const name = FolderItem.Name;
+	if (!name || !path) {
+		return name;
+	}
+
+	const fileName = path.slice(path.lastIndexOf(PathDelimiter) + 1);
+
+	// 拡張子が非表示になっている場合は、
+	// パスから取得した名前を使用する。
+	if (fileName.length > name.length &&
+		fileName.substring(0, name.length).toLowerCase() == name.toLowerCase() &&
+		fileName.charAt(name.length) == ".") {
+		return fileName;
+	}
+
+	return name;
 }
 
 // Input                       Output
