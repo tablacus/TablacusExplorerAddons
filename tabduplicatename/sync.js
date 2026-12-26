@@ -21,13 +21,14 @@ const PathDelimiter = "\\";
 
 
 AddEvent("GetTabName", function (Ctrl) {
-	const path = GetPath(Ctrl.FolderItem);
-	if (!path) {
+	const ownTabPath = GetPath(Ctrl.FolderItem);
+	if (!ownTabPath) {
 		return;
 	}
+	// api.OutputDebugString("name: " + Ctrl.FolderItem.Name + ", path: " + path);
 
-	const name = GetTabName(Ctrl.FolderItem, path);
-	if (!name) {
+	const ownTabName = GetTabName(Ctrl.FolderItem, ownTabPath);
+	if (!ownTabName) {
 		return;
 	}
 
@@ -38,19 +39,19 @@ AddEvent("GetTabName", function (Ctrl) {
 	for (let j = 0; j < TCs.Count; j++) {
 		const TC = TCs.Item(j);
 		for (let i = 0; i < TC.Count; i++) {
-			const tab = TC.Item(i);
-			if (!tab.FolderItem) {
+			const otherTab = TC.Item(i);
+			if (!otherTab.FolderItem) {
 				continue;
 			}
-			const tabPath = GetPath(tab.FolderItem);
-			if (!tabPath) {
+			const otherTabPath = GetPath(otherTab.FolderItem);
+			if (!otherTabPath) {
 				continue;
 			}
-			const tabName = GetTabName(tab.FolderItem, tabPath);
-			if (tabName != name) {
+			const otherTabName = GetTabName(otherTab.FolderItem, otherTabPath);
+			if (otherTabName != ownTabName) {
 				continue;
 			}
-			duplicatedTabPaths.push(tabPath);
+			duplicatedTabPaths.push(otherTabPath);
 		}
 	}
 
@@ -59,19 +60,19 @@ AddEvent("GetTabName", function (Ctrl) {
 	let hasDifferentPath = false;
 
 	for (let i = 0; i < duplicatedTabPaths.length; i++) {
-		if (duplicatedTabPaths[i].toLowerCase() != path.toLowerCase()) {
+		if (duplicatedTabPaths[i].toLowerCase() != ownTabPath.toLowerCase()) {
 			hasDifferentPath = true;
 			break;
 		}
 	}
 
 	if (!hasDifferentPath) {
-		return name;
+		return ownTabName;
 	}
 
-	const parts = SplitPath(path);
+	const parts = SplitPath(ownTabPath);
 	if (parts.length < 2) {
-		return name;
+		return ownTabName;
 	}
 
 	// 同じ名前のほかのタブすべてと区別できる、
@@ -81,7 +82,7 @@ AddEvent("GetTabName", function (Ctrl) {
 		let unique = true;
 
 		for (let i = 0; i < duplicatedTabPaths.length; i++) {
-			if (duplicatedTabPaths[i].toLowerCase() == path.toLowerCase()) {
+			if (duplicatedTabPaths[i].toLowerCase() == ownTabPath.toLowerCase()) {
 				continue;
 			}
 
@@ -111,17 +112,17 @@ AddEvent("GetTabName", function (Ctrl) {
 
 		if (depth == 1) {
 			// 階層数が 1 の場合は親フォルダー名を付けるだけ。
-			return parentName + PathDelimiter + name;
+			return parentName + PathDelimiter + ownTabName;
 		} else {
 			// それ以外は省略記号と階層数を付ける。
-			return parentName + PathOmissionMark + depth + PathDelimiter + name;
+			return parentName + PathOmissionMark + depth + PathDelimiter + ownTabName;
 		}
 	}
 
 	// 利用可能な親フォルダー名では区別できない場合は、
 	// 最も深い階層までの親パスを使用する。
 	const parent = parts.slice(0, -1).join(PathDelimiter);
-	return parent + PathOmissionMark + PathDelimiter + name;
+	return parent + PathOmissionMark + PathDelimiter + ownTabName;
 });
 
 function GetPath(FolderItem) {
