@@ -70,6 +70,10 @@ AddEvent("GetTabName", function (Ctrl) {
 		return ownTabName;
 	}
 
+	return GetUniqueTabName(ownTabPath, ownTabName, duplicatedTabPaths);
+});
+
+function GetUniqueTabName(ownTabPath, ownTabName, duplicatedTabPaths) {
 	const parts = SplitPath(ownTabPath);
 	if (parts.length < 2) {
 		return ownTabName;
@@ -82,11 +86,12 @@ AddEvent("GetTabName", function (Ctrl) {
 		let unique = true;
 
 		for (let i = 0; i < duplicatedTabPaths.length; i++) {
-			if (duplicatedTabPaths[i].toLowerCase() == ownTabPath.toLowerCase()) {
+			const otherTabPath = duplicatedTabPaths[i];
+			if (otherTabPath.toLowerCase() == ownTabPath.toLowerCase()) {
 				continue;
 			}
 
-			const other = SplitPath(duplicatedTabPaths[i]);
+			const other = SplitPath(otherTabPath);
 			if (other.length < depth + 1) {
 				continue;
 			}
@@ -123,7 +128,8 @@ AddEvent("GetTabName", function (Ctrl) {
 	// 最も深い階層までの親パスを使用する。
 	const parent = parts.slice(0, -1).join(PathDelimiter);
 	return parent + PathOmissionMark + PathDelimiter + ownTabName;
-});
+
+}
 
 function GetPath(FolderItem) {
 	const s = api.GetDisplayNameOf(
