@@ -25,7 +25,6 @@ AddEvent("GetTabName", function (Ctrl) {
 	if (!ownTabPath) {
 		return;
 	}
-	// api.OutputDebugString("name: " + Ctrl.FolderItem.Name + ", path: " + path);
 
 	const ownTabName = GetTabName(Ctrl.FolderItem, ownTabPath);
 	if (!ownTabName) {
@@ -132,12 +131,31 @@ function GetUniqueTabName(ownTabPath, ownTabName, duplicatedTabPaths) {
 }
 
 function GetPath(FolderItem) {
-	const s = api.GetDisplayNameOf(
-		FolderItem,
-		SHGDN_FORPARSING | SHGDN_FORPARSINGEX
-	);
+	if (!FolderItem.IsFileSystem) {
+		// ファイルシステムではないものは非対応。
+		// 例:
+		// * search-ms:crumb=*.js&crumb=location:C:%5CFoo%5CBar
+		// * label:Foo
 
-	if (!s || !isNaN(s) || s.charAt(0) == ":") {
+		// api.OutputDebugString("Not a file system: " + FolderItem.Path);
+		return null;
+	}
+
+	// api.GetDisplayNameOf だと仮想フォルダー ::{CLSID} が展開されないが、
+	// FolderItem.Path だと展開されたため後者を使用する。
+	//
+	// const path = api.GetDisplayNameOf(
+	// 	FolderItem,
+	// 	SHGDN_FORPARSING | SHGDN_FORPARSINGEX
+	// );
+	// // => ::{59031A47-3F72-44A7-89C5-5595FE6B30EE}\Foo
+	//
+	// const path = FolderItem.Path;
+	// // => c:\Users\UserName\Foo
+	//
+	const path = FolderItem.Path;
+
+	if (!path || !isNaN(path)) {
 		return null;
 	}
 
@@ -148,12 +166,12 @@ function GetPath(FolderItem) {
 	// false     search-ms:crumb=*.js&crumb=location:C:%5CFoo%5CBar
 	// false     label:Foo
 	// false     ::{CLSID}
-	const isAddonTarget = s.match(/^[A-Za-z]:\\|^\\\\/);
+	const isAddonTarget = path.match(/^[A-Za-z]:\\|^\\\\/);
 	if (!isAddonTarget) {
 		return null;
 	}
 
-	return s;
+	return path;
 }
 
 function GetTabName(FolderItem, path) {
