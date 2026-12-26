@@ -36,10 +36,10 @@ AddEvent("GetTabName", function (Ctrl) {
 	const duplicatedTabPaths = [];
 	const TCs = te.Ctrls(CTRL_TC, true);
 
-	for (let j = 0; j < TCs.Count; j++) {
-		const TC = TCs.Item(j);
-		for (let i = 0; i < TC.Count; i++) {
-			const otherTab = TC.Item(i);
+	for (let i = 0; i < TCs.Count; i++) {
+		const TC = TCs.Item(i);
+		for (let j = 0; j < TC.Count; j++) {
+			const otherTab = TC.Item(j);
 			if (!otherTab.FolderItem) {
 				continue;
 			}
