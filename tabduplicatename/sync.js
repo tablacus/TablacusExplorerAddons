@@ -131,16 +131,6 @@ function GetUniqueTabName(ownTabPath, ownTabName, duplicatedTabPaths) {
 }
 
 function GetPath(FolderItem) {
-	if (!FolderItem.IsFileSystem) {
-		// ファイルシステムではないものは非対応。
-		// 例:
-		// * search-ms:crumb=*.js&crumb=location:C:%5CFoo%5CBar
-		// * label:Foo
-
-		// api.OutputDebugString("Not a file system: " + FolderItem.Path);
-		return null;
-	}
-
 	// api.GetDisplayNameOf だと仮想フォルダー ::{CLSID} が展開されないが、
 	// FolderItem.Path だと展開されたため後者を使用する。
 	//
@@ -154,7 +144,6 @@ function GetPath(FolderItem) {
 	// // => c:\Users\UserName\Foo
 	//
 	const path = FolderItem.Path;
-
 	if (!path || !isNaN(path)) {
 		return null;
 	}
