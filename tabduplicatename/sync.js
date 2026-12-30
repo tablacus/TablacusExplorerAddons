@@ -21,13 +21,13 @@ const PathDelimiter = "\\";
 
 
 AddEvent("GetTabName", function (Ctrl) {
-	const name = Ctrl.FolderItem.Name;
-	if (!name) {
+	const ownTabPath = GetPath(Ctrl.FolderItem);
+	if (!ownTabPath) {
 		return;
 	}
 
-	const path = GetPath(Ctrl.FolderItem);
-	if (!path) {
+	const ownTabName = GetTabName(Ctrl.FolderItem, ownTabPath);
+	if (!ownTabName) {
 		return;
 	}
 
@@ -35,23 +35,22 @@ AddEvent("GetTabName", function (Ctrl) {
 	const duplicatedTabPaths = [];
 	const TCs = te.Ctrls(CTRL_TC, true);
 
-	for (let j = 0; j < TCs.Count; j++) {
-		const TC = TCs.Item(j);
-		for (let i = 0; i < TC.Count; i++) {
-			const tab = TC.Item(i);
-			if (!tab.FolderItem) {
+	for (let i = 0; i < TCs.Count; i++) {
+		const TC = TCs.Item(i);
+		for (let j = 0; j < TC.Count; j++) {
+			const otherTab = TC.Item(j);
+			if (!otherTab.FolderItem) {
 				continue;
 			}
-			const tabName = tab.FolderItem.Name;
-			if (tabName != name) {
+			const otherTabPath = GetPath(otherTab.FolderItem);
+			if (!otherTabPath) {
 				continue;
 			}
-			const tabPath = GetPath(tab.FolderItem);
-			if (!tabPath) {
+			const otherTabName = GetTabName(otherTab.FolderItem, otherTabPath);
+			if (otherTabName != ownTabName) {
 				continue;
 			}
-			// api.OutputDebugString("tabName: " + tabName + ", tabPath: " + tabPath);
-			duplicatedTabPaths.push(tabPath);
+			duplicatedTabPaths.push(otherTabPath);
 		}
 	}
 
@@ -60,19 +59,23 @@ AddEvent("GetTabName", function (Ctrl) {
 	let hasDifferentPath = false;
 
 	for (let i = 0; i < duplicatedTabPaths.length; i++) {
-		if (duplicatedTabPaths[i].toLowerCase() != path.toLowerCase()) {
+		if (duplicatedTabPaths[i].toLowerCase() != ownTabPath.toLowerCase()) {
 			hasDifferentPath = true;
 			break;
 		}
 	}
 
 	if (!hasDifferentPath) {
-		return name;
+		return ownTabName;
 	}
 
-	const parts = SplitPath(path);
+	return GetUniqueTabName(ownTabPath, ownTabName, duplicatedTabPaths);
+});
+
+function GetUniqueTabName(ownTabPath, ownTabName, duplicatedTabPaths) {
+	const parts = SplitPath(ownTabPath);
 	if (parts.length < 2) {
-		return name;
+		return ownTabName;
 	}
 
 	// 同じ名前のほかのタブすべてと区別できる、
@@ -82,11 +85,12 @@ AddEvent("GetTabName", function (Ctrl) {
 		let unique = true;
 
 		for (let i = 0; i < duplicatedTabPaths.length; i++) {
-			if (duplicatedTabPaths[i].toLowerCase() == path.toLowerCase()) {
+			const otherTabPath = duplicatedTabPaths[i];
+			if (otherTabPath.toLowerCase() == ownTabPath.toLowerCase()) {
 				continue;
 			}
 
-			const other = SplitPath(duplicatedTabPaths[i]);
+			const other = SplitPath(otherTabPath);
 			if (other.length < depth + 1) {
 				continue;
 			}
@@ -112,26 +116,35 @@ AddEvent("GetTabName", function (Ctrl) {
 
 		if (depth == 1) {
 			// 階層数が 1 の場合は親フォルダー名を付けるだけ。
-			return parentName + PathDelimiter + name;
+			return parentName + PathDelimiter + ownTabName;
 		} else {
 			// それ以外は省略記号と階層数を付ける。
-			return parentName + PathOmissionMark + depth + PathDelimiter + name;
+			return parentName + PathOmissionMark + depth + PathDelimiter + ownTabName;
 		}
 	}
 
 	// 利用可能な親フォルダー名では区別できない場合は、
 	// 最も深い階層までの親パスを使用する。
 	const parent = parts.slice(0, -1).join(PathDelimiter);
-	return parent + PathOmissionMark + PathDelimiter + name;
-});
+	return parent + PathOmissionMark + PathDelimiter + ownTabName;
+
+}
 
 function GetPath(FolderItem) {
-	const s = api.GetDisplayNameOf(
-		FolderItem,
-		SHGDN_FORPARSING | SHGDN_FORPARSINGEX
-	);
-
-	if (!s || !isNaN(s) || s.charAt(0) == ":") {
+	// api.GetDisplayNameOf だと仮想フォルダー ::{CLSID} が展開されないが、
+	// FolderItem.Path だと展開されたため後者を使用する。
+	//
+	// const path = api.GetDisplayNameOf(
+	// 	FolderItem,
+	// 	SHGDN_FORPARSING | SHGDN_FORPARSINGEX
+	// );
+	// // => ::{59031A47-3F72-44A7-89C5-5595FE6B30EE}\Foo
+	//
+	// const path = FolderItem.Path;
+	// // => c:\Users\UserName\Foo
+	//
+	const path = FolderItem.Path;
+	if (!path || !isNaN(path)) {
 		return null;
 	}
 
@@ -142,12 +155,31 @@ function GetPath(FolderItem) {
 	// false     search-ms:crumb=*.js&crumb=location:C:%5CFoo%5CBar
 	// false     label:Foo
 	// false     ::{CLSID}
-	const isAddonTarget = s.match(/^[A-Za-z]:\\|^\\\\/);
+	const isAddonTarget = path.match(/^[A-Za-z]:\\|^\\\\/);
 	if (!isAddonTarget) {
 		return null;
 	}
 
-	return s;
+	return path;
+}
+
+function GetTabName(FolderItem, path) {
+	const name = FolderItem.Name;
+	if (!name || !path) {
+		return name;
+	}
+
+	const fileName = path.slice(path.lastIndexOf(PathDelimiter) + 1);
+
+	// 拡張子が非表示になっている場合は、
+	// パスから取得した名前を使用する。
+	if (fileName.length > name.length &&
+		fileName.substring(0, name.length).toLowerCase() == name.toLowerCase() &&
+		fileName.charAt(name.length) == ".") {
+		return fileName;
+	}
+
+	return name;
 }
 
 // Input                       Output
