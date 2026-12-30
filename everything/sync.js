@@ -10,6 +10,8 @@ Sync.Everything = {
 	Class: item.getAttribute("Class") || "EVERYTHING_TASKBAR_NOTIFICATION",
 	fncb: {},
 	nDog: 0,
+	nReply: 2,
+	reply: {},
 
 	IsHandle: function (Ctrl) {
 		return api.PathMatchSpec("string" === typeof Ctrl ? Ctrl : api.GetDisplayNameOf(Ctrl, SHGDN_FORADDRESSBAR | SHGDN_FORPARSING), Sync.Everything.PATH + "*");
@@ -74,6 +76,7 @@ Sync.Everything = {
 			if (Path) {
 				const hwndView = Ctrl.hwndView;
 				Sync.Everything.fncb[Ctrl.Id] = fncb;
+				Sync.Everything.reply[Ctrl.Id] = ++Sync.Everything.nReply;
 				if (!Sync.Everything.Open(Path, hwndView) && Sync.Everything.ExePath) {
 					if (Sync.Everything.nDog++ < 9) {
 						try {
@@ -106,7 +109,7 @@ Sync.Everything = {
 				search_string: [VT_LPWSTR, api.sizeof("WCHAR"), Path.length + 1]
 			}, 4);
 			query.Write("reply_hwnd", hwndView);
-			query.Write("reply_copydata_message", 2);
+			query.Write("reply_copydata_message", Sync.Everything.nReply);
 			query.Write("max_results", Sync.Everything.Max);
 			query.Write("search_string", Path);
 
@@ -130,7 +133,8 @@ AddEvent("TranslatePath", function (Ctrl, Path) {
 }, true);
 
 AddEvent("CopyData", function (Ctrl, cd, wParam) {
-	if (cd.dwData == 2 && cd.cbData) {
+	// Ignore late replies to an older search.
+	if (Sync.Everything.fncb[Ctrl.Id] && cd.dwData == Sync.Everything.reply[Ctrl.Id] && cd.cbData) {
 		const data = api.Memory("BYTE", cd.cbData, cd.lpData);
 		const EVERYTHING_IPC_LIST = {
 			totfolders: [VT_I4, api.sizeof("DWORD")],
